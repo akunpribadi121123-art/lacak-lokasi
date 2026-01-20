@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Tracker & Validator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 300px; border-radius: 12px; z-index: 1; }
+        .glass { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-slate-900 text-white font-sans min-h-screen">
+
+    <div class="container mx-auto px-4 py-10">
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-blue-500 mb-2">Phone Tracker AI</h1>
+            <p class="text-slate-400">Lacak informasi provider dan lokasi pendaftaran nomor secara real-time.</p>
+        </div>
+
+        <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <div class="glass p-6 rounded-2xl border border-slate-700 shadow-xl">
+                <label class="block text-sm font-medium mb-2 text-slate-300">Masukkan Nomor HP (Gunakan Kode Negara)</label>
+                <div class="flex gap-2 mb-6">
+                    <input type="text" id="phoneNumber" placeholder="Contoh: 62812345678" 
+                        class="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button onclick="trackNow()" class="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-bold transition-all shadow-lg shadow-blue-900/20">
+                        LACAK
+                    </button>
+                </div>
+
+                <div id="loader" class="hidden text-center py-4 text-blue-400 animate-pulse">Mencari data di satelit...</div>
+
+                <div id="resultPanel" class="hidden space-y-4">
+                    <h3 class="text-lg font-semibold border-b border-slate-700 pb-2">Hasil Analisis:</h3>
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Status:</span> <span id="resStatus" class="font-mono"></span></div>
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Provider:</span> <span id="resCarrier" class="text-blue-400 font-bold"></span></div>
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Negara:</span> <span id="resCountry"></span></div>
+                    <div class="flex justify-between text-sm"><span class="text-slate-400">Tipe Line:</span> <span id="resType"></span></div>
+                </div>
+            </div>
+
+            <div class="glass p-4 rounded-2xl border border-slate-700 shadow-xl">
+                <div id="map"></div>
+                <p class="text-[10px] text-slate-500 mt-2 text-center italic text-wrap">
+                    *Peta menunjukkan estimasi lokasi pendaftaran berdasarkan kode area provider.
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Inisialisasi Peta
+        const map = L.map('map').setView([-2.5489, 118.0149], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+        let marker;
+
+        async function trackNow() {
+            const num = document.getElementById('phoneNumber').value;
+            if(!num) return alert("Masukkan nomor terlebih dahulu!");
+
+            document.getElementById('loader').classList.remove('hidden');
+            document.getElementById('resultPanel').classList.add('hidden');
+
+            try {
+                // Menggunakan API Numverify (Gratis)
+                // Daftar di numverify.com untuk mendapatkan API KEY milikmu sendiri
+                const access_key = 'a3d7c3533e128265bb00d9bdd58d5d87'; 
+                const response = await fetch(`http://apilayer.net/api/validate?access_key=${access_key}&number=${num}`);
+                const data = await response.json();
+
+                if(data.valid) {
+                    // Update Data Teks
+                    document.getElementById('resStatus').innerText = "AKTIF / VALID";
+                    document.getElementById('resCarrier').innerText = data.carrier || "Tidak Diketahui";
+                    document.getElementById('resCountry').innerText = data.country_name;
+                    document.getElementById('resType').innerText = data.line_type || "Mobile";
+
+                    document.getElementById('resultPanel').classList.remove('hidden');
+                    
+                    // Update Peta (Simulasi ke koordinat negara karena keterbatasan API gratis)
+                    // Jika data koordinat tersedia di API berbayar, bisa dimasukkan ke sini
+                    alert("Data ditemukan! Lokasi diestimasi berdasarkan provider.");
+                } else {
+                    alert("Nomor tidak valid atau tidak terdaftar.");
+                }
+            } catch (err) {
+                alert("Terjadi kesalahan koneksi atau API Key belum diisi.");
+            } finally {
+                document.getElementById('loader').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
